@@ -1,8 +1,8 @@
 name: CD (deploy Lambda code)
 
 on:
-  push:
-    branches: [main]
+  # Manual only: the AWS credentials are short-lived session tokens, so an
+  # automatic deploy on every push would fail once they expire.
   workflow_dispatch:
 
 permissions:

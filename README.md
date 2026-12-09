@@ -54,7 +54,8 @@ code with Terraform.
 
 - CI runs on every push/PR: Ruff lint, unit tests, terraform validate — no cloud
   credentials needed.
-- CD deploys with short-lived credentials in GitHub secrets. The lab forbids IAM
+- CD runs on manual dispatch only and deploys with short-lived credentials in
+  GitHub secrets, so it is started after refreshing them. The lab forbids IAM
   role creation, so GitHub OIDC (the production approach) is unavailable; this
   trade-off is documented.
 
