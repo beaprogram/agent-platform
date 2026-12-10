@@ -18,6 +18,29 @@ code with Terraform.
   (Jina embeddings), and stores vectors in DynamoDB.
 - Authentication: every request is authorized by Amazon Cognito.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser] -- "GET /app" --> APIGW[API Gateway<br/>REST API]
+    U -- "sign in" --> COG[Cognito<br/>user pool]
+    U -- "POST /chat + JWT" --> APIGW
+    APIGW -. "Cognito authorizer" .-> COG
+    APIGW --> FE[Frontend Lambda<br/>chat page]
+    APIGW --> CHAT[Chat Lambda<br/>reason, act, observe loop]
+    CHAT --> SESS[(DynamoDB<br/>session memory)]
+    CHAT -- "search_corpus" --> VEC[(DynamoDB<br/>chunks and vectors)]
+    CHAT -- "chat completions with tools" --> LLM[Groq API<br/>llama-3.3-70b]
+    CHAT -- "query embedding" --> EMB[Jina embeddings]
+    S3[(S3 corpus bucket)] -- "ObjectCreated under corpus/" --> ING[Ingest Lambda<br/>chunk and embed]
+    ING --> EMB
+    ING --> VEC
+    SM[Secrets Manager<br/>LLM and embeddings keys] -.-> CHAT
+    SM -.-> ING
+```
+
+The AWS resources are defined in [infra/](infra/) with Terraform; Groq and Jina are external APIs called over HTTPS with keys from Secrets Manager. All three Lambdas log to CloudWatch, and an operations dashboard is provisioned with them.
+
 ## AWS services used
 
 | Category    | Service              | Role                              |
