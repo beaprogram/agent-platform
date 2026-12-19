@@ -1,22 +1,24 @@
-# Agent Platform — Serverless Agentic AI Assistant on AWS
+# Agent Platform
 
-A production-style, cloud-native agentic AI assistant built for CSCI 5411
-(Advanced Cloud Architecting). The assistant plans, calls tools, remembers the
-conversation, and answers questions grounded in an ingested document corpus
-(Retrieval-Augmented Generation). The entire stack is serverless and defined as
-code with Terraform.
+A serverless AI assistant on AWS that decides when to call tools, remembers the conversation, and answers organization questions from an ingested document corpus, returning the passages it used.
+
+[![CI](https://github.com/beaprogram/agent-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/beaprogram/agent-platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/beaprogram/agent-platform)](LICENSE)
+
+Built for CSCI 5411, Advanced Cloud Architecting, at Dalhousie University. It ran in an AWS Academy lab account, so there is no public deployment.
+
+## The problem
+
+A general language model does not know an organization's leave policy or expense limits, and may guess. This assistant is instructed to search the organization's own documents for those questions, to say when it finds nothing relevant, and to return the retrieved passages so a reader can check the answer.
 
 ## What it does
 
-- Reason -> Act -> Observe agent loop: the model decides when to call tools,
-  reads the results, and iterates (bounded to a maximum number of steps).
-- Tools: current time, a sandboxed arithmetic evaluator (AST-based, rejects code
-  injection), and search_corpus for semantic retrieval.
-- Session memory: prior turns are loaded from DynamoDB with a strongly
-  consistent read, so follow-up questions retain context.
-- RAG ingestion: documents dropped in S3 trigger a Lambda that chunks, embeds
-  (Jina embeddings), and stores vectors in DynamoDB.
-- Authentication: every request is authorized by Amazon Cognito.
+- **Runs a bounded agent loop.** The model chooses a tool, reads the result and continues, for at most five steps.
+- **Offers three tools.** Semantic search over the corpus, the current time, and a calculator.
+- **Returns evidence.** Each response carries the reply, the tool calls made, and the retrieved passages with their source and similarity score.
+- **Remembers the session.** Earlier turns are read from DynamoDB with a strongly consistent query, so a follow-up sees the turn before it.
+- **Ingests by upload.** A document placed under `corpus/` in S3 triggers a Lambda that splits it on sentence boundaries, embeds the chunks and stores them.
+- **Requires sign-in.** API Gateway checks a Cognito token before `/chat` reaches the Lambda.
 
 ## Architecture
 
@@ -27,71 +29,141 @@ flowchart LR
     U -- "POST /chat + JWT" --> APIGW
     APIGW -. "Cognito authorizer" .-> COG
     APIGW --> FE[Frontend Lambda<br/>chat page]
-    APIGW --> CHAT[Chat Lambda<br/>reason, act, observe loop]
+    APIGW --> CHAT[Chat Lambda<br/>agent loop]
     CHAT --> SESS[(DynamoDB<br/>session memory)]
     CHAT -- "search_corpus" --> VEC[(DynamoDB<br/>chunks and vectors)]
-    CHAT -- "chat completions with tools" --> LLM[Groq API<br/>llama-3.3-70b]
+    CHAT -- "chat completions with tools" --> LLM[Groq API<br/>Llama 3.3 70B]
     CHAT -- "query embedding" --> EMB[Jina embeddings]
     S3[(S3 corpus bucket)] -- "ObjectCreated under corpus/" --> ING[Ingest Lambda<br/>chunk and embed]
     ING --> EMB
     ING --> VEC
-    SM[Secrets Manager<br/>LLM and embeddings keys] -.-> CHAT
+    SM[Secrets Manager<br/>API keys] -.-> CHAT
     SM -.-> ING
 ```
 
-The AWS resources are defined in [infra/](infra/) with Terraform; Groq and Jina are external APIs called over HTTPS with keys from Secrets Manager. All three Lambdas log to CloudWatch, and an operations dashboard is provisioned with them.
+### How a question is answered
 
-## AWS services used
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant C as Chat Lambda
+    participant D as DynamoDB
+    participant M as Groq
+    participant E as Jina
+    U->>C: message and session id
+    C->>D: load recent turns, save the new one
+    loop at most 5 steps
+        C->>M: conversation and tool definitions
+        alt model asks for search_corpus
+            C->>E: embed the query
+            C->>D: read stored chunks
+            C->>C: rank by cosine similarity, keep the top 3
+        else model answers
+            M-->>C: final reply
+        end
+    end
+    C->>D: save the reply
+    C-->>U: reply, tool calls and citations
+```
 
-| Category    | Service              | Role                              |
-|-------------|----------------------|-----------------------------------|
-| Compute     | AWS Lambda           | Chat orchestrator + ingestion     |
-| Networking  | Amazon API Gateway   | REST entry point (POST /chat)     |
-| Identity    | Amazon Cognito       | User pool + JWT authorizer        |
-| Storage     | Amazon DynamoDB (x2) | Session memory + vector store     |
-| Storage     | Amazon S3            | Document corpus + traces          |
-| Security    | AWS Secrets Manager  | LLM and embeddings API keys       |
-| Integration | S3 Event Notify      | Event-driven ingestion trigger    |
-| Monitoring  | Amazon CloudWatch    | Logs for both Lambdas             |
+## Technology
 
-## Repository layout
+| Technology | Responsibility | Where |
+| --- | --- | --- |
+| AWS Lambda, Python 3.12 | Agent loop, ingestion and chat page | [orchestrator](orchestrator/handler.py), [ingestion](ingestion/handler.py), [frontend_lambda](frontend_lambda/handler.py) |
+| API Gateway and Cognito | REST entry point and JWT authorization | [api.tf](infra/api.tf), [cognito.tf](infra/cognito.tf) |
+| DynamoDB | Session turns, and document chunks with their embeddings | [storage.tf](infra/storage.tf), [rag.tf](infra/rag.tf) |
+| S3 | Corpus bucket with an upload trigger, and the chat page | [ingest.tf](infra/ingest.tf), [frontend.tf](infra/frontend.tf) |
+| Secrets Manager | Model and embedding API keys | [secrets.tf](infra/secrets.tf) |
+| CloudWatch and X-Ray | Logs, an operations dashboard and tracing for all three Lambdas | [observability.tf](infra/observability.tf) |
+| Groq and Jina | Llama 3.3 70B chat completions and `jina-embeddings-v3` vectors | [orchestrator](orchestrator/handler.py) |
+| Terraform | Every AWS resource above | [infra/](infra/) |
 
-    infra/          Terraform IaC (one file per concern)
-    orchestrator/   Chat Lambda — agent loop, memory, retrieval tool
-    ingestion/      Ingest Lambda — chunk + embed + store
-    tests/          Offline unit tests (calculator, cosine, chunker)
-    .github/        CI workflow (lint, test, terraform validate)
+## Engineering decisions
+
+- **No agent framework.** The loop, tool dispatch and API calls use the standard library and `boto3`, which keeps each Lambda to one readable file. The cost is handling provider quirks directly.
+- **Recovery from malformed tool calls.** Groq sometimes rejects the model's own tool call with `tool_use_failed`. The client tries up to three times, then asks for an answer without tools.
+- **A calculator that cannot run code.** Expressions are parsed to a syntax tree and only listed arithmetic operators are evaluated. Tests confirm that imports and names are rejected.
+- **Default sampling kept on purpose.** Setting the temperature to 0 made tool selection worse on questions that had worked, so that change was reverted. The commit history records both steps.
+- **Full scan for vector search.** Every query reads all chunks and ranks them in Python. That is simple and adequate for a small corpus, and it would not scale to a large one.
+
+## API
+
+`POST /chat` requires a Cognito ID token in the `Authorization` header.
+
+```json
+{ "message": "How many vacation days do I get?", "session_id": "optional, returned by the first call" }
+```
+
+The response below is illustrative:
+
+```json
+{
+  "session_id": "6f1c0a52-0c1e-4a57-9d0e-2f4f6f0f2b11",
+  "reply": "Full-time staff receive 15 vacation days a year.",
+  "tool_calls": [{ "tool": "search_corpus", "args": { "query": "vacation days" }, "result": "..." }],
+  "citations": [{ "source": "corpus/handbook.txt", "score": 0.712, "text": "..." }]
+}
+```
+
+A missing message or invalid JSON returns `400`. A failed model call returns `502`.
 
 ## Deploy
 
-    cd infra && terraform init && terraform apply
-    aws secretsmanager put-secret-value --secret-id agent-platform/llm-api-key        --secret-string 'YOUR_LLM_KEY'
-    aws secretsmanager put-secret-value --secret-id agent-platform/embeddings-api-key --secret-string 'YOUR_EMBEDDINGS_KEY'
-    aws s3 cp handbook.txt s3://<corpus_bucket>/corpus/handbook.txt
+Deploying creates AWS resources that may incur charges. The configuration expects an existing IAM role named `LabRole`, which AWS Academy provides. In another account, create an equivalent role or change [data.tf](infra/data.tf).
 
-## Test
+```bash
+git clone https://github.com/beaprogram/agent-platform.git
+cd agent-platform/infra
+terraform init
+terraform apply
+```
 
-    pip install -r requirements-dev.txt && ruff check . && pytest -q
+Store the two API keys and upload a first document:
 
-## CI/CD
+```bash
+aws secretsmanager put-secret-value --secret-id agent-platform/llm-api-key --secret-string 'YOUR_LLM_KEY'
+aws secretsmanager put-secret-value --secret-id agent-platform/embeddings-api-key --secret-string 'YOUR_EMBEDDINGS_KEY'
+aws s3 cp handbook.txt "s3://$(terraform output -raw corpus_bucket)/corpus/handbook.txt"
+```
 
-- CI runs on every push/PR: Ruff lint, unit tests, terraform validate — no cloud
-  credentials needed.
-- CD runs on manual dispatch only and deploys with short-lived credentials in
-  GitHub secrets, so it is started after refreshing them. The lab forbids IAM
-  role creation, so GitHub OIDC (the production approach) is unavailable; this
-  trade-off is documented.
+`terraform output site_url` prints the chat page address. Run `terraform destroy` when finished.
 
-## AI-assisted development disclosure
+## Tests
 
-Portions of this codebase were generated with AI assistance and then reviewed,
-tested, and integrated by the author. The exact percentage is disclosed in the
-project report.
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+AWS_DEFAULT_REGION=us-east-1 pytest -q
+```
 
-## Limitations (lab environment)
+Ten unit tests cover the calculator, cosine similarity, tool registration and the chunker, with no AWS or network calls. CI runs them with Ruff and `terraform validate` on every push. The agent loop, handlers and retrieval quality have no automated tests yet.
 
-- No custom IAM roles: Lambdas reuse the pre-provisioned LabRole.
-- No Amazon Bedrock: inference and embeddings use external APIs.
-- Brute-force vector search: fine at this corpus size; production would use ANN
-  (pgvector / OpenSearch).
-- Local Terraform state: a team setup would use a remote backend.
+Deployment runs only when started by hand, because lab credentials are short-lived and the lab does not allow the IAM setup that GitHub OIDC needs.
+
+## Repository layout
+
+```text
+orchestrator/      Chat Lambda: agent loop, tools, memory and retrieval
+ingestion/         Ingest Lambda: chunk, embed and store
+frontend_lambda/   Serves the chat page from a private bucket
+frontend/          The chat page
+infra/             Terraform, one file per concern
+tests/             Offline unit tests
+.github/           CI and the manual deployment workflow
+```
+
+## Limitations
+
+- Answer quality and retrieval accuracy have not been measured against a labelled question set.
+- The number of retrieved passages is fixed at three, with no minimum similarity score.
+- Terraform state is local. A shared project would use a remote backend with locking.
+- All Lambdas share the lab's role, so permissions are broader than least privilege.
+
+## AI-assisted development
+
+Parts of this code were generated with AI assistance, then reviewed, tested and integrated by the author.
+
+## License
+
+[MIT](LICENSE)
