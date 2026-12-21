@@ -34,6 +34,9 @@ def api(orch, monkeypatch):
 
     def fake_agent(history, message):
         seen.append(list(history))
+        # Turn ids start with a millisecond timestamp. A real model call takes seconds; without
+        # this pause the user and assistant turns could share a millisecond and sort either way.
+        time.sleep(0.003)
         return f"echo: {message}", [], []
 
     monkeypatch.setattr(orch, "_run_agent", fake_agent)
