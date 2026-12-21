@@ -106,7 +106,9 @@ The response below is illustrative:
 }
 ```
 
-A missing message or invalid JSON returns `400`. A failed model call returns `502`.
+A missing or overlong message (over 4,000 characters), invalid JSON or a malformed `session_id` returns `400`. A `session_id` that does not exist, or belongs to another user, returns `404` with the same body, so ids cannot be probed. A failed model call returns `502` without the provider's error text, which goes to the logs instead.
+
+Each turn stores the caller's Cognito `sub` as `owner`. Only that user can continue the session.
 
 ## Deploy
 
@@ -137,7 +139,7 @@ ruff check .
 AWS_DEFAULT_REGION=us-east-1 pytest -q
 ```
 
-Ten unit tests cover the calculator, cosine similarity, tool registration and the chunker, with no AWS or network calls. CI runs them with Ruff and `terraform validate` on every push. The agent loop, handlers and retrieval quality have no automated tests yet.
+42 unit tests run with no AWS or network calls: DynamoDB and the model are replaced by in-memory fakes. They cover session ownership, input limits, calculator limits, tool failures, cosine similarity and the chunker. CI runs them with Ruff and `terraform validate` on every push. Retrieval quality and the real model are not tested automatically.
 
 Deployment runs only when started by hand, because lab credentials are short-lived and the lab does not allow the IAM setup that GitHub OIDC needs.
 
@@ -159,6 +161,18 @@ tests/             Offline unit tests
 - The number of retrieved passages is fixed at three, with no minimum similarity score.
 - Terraform state is local. A shared project would use a remote backend with locking.
 - All Lambdas share the lab's role, so permissions are broader than least privilege.
+- Code changes reach AWS only when the manual CD workflow runs. The session-ownership and calculator limits in the repository are not live until it does.
+
+### Permission review
+
+| Area | Current state | Risk | Recommended change (not applied) |
+| --- | --- | --- | --- |
+| IAM | Every Lambda uses the AWS Academy `LabRole` | A bug in one function can reach every resource the lab role can | Separate roles per function, with DynamoDB, Secrets Manager and S3 access scoped to their own resources. The lab account cannot create roles. |
+| Sign-up | Cognito allows self sign-up | Anyone can create an account and spend model tokens | Admin-created users only, or an allow-list of email domains |
+| Rate limits | No API Gateway usage plan or stage throttling | One account can send unlimited requests | Stage throttling plus a usage plan per user |
+| CORS | `Access-Control-Allow-Origin: *` | Low: requests carry a bearer token, not cookies, so other sites cannot borrow a session | Restrict to the CloudFront origin anyway |
+| Sessions | Owner-only since this change; older sessions without an owner are refused | None found after the change | None |
+| Calculator | Length, node-count, exponent and magnitude limits | None found after the change | None |
 
 ## AI-assisted development
 
