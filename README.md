@@ -155,6 +155,18 @@ tests/             Offline unit tests
 .github/           CI and the manual deployment workflow
 ```
 
+## Evaluation
+
+[`eval/`](eval) holds a fictional handbook, 30 questions labelled with the facts that answer them, and 5 questions the handbook does not cover (the agent should decline those).
+
+```bash
+python -m eval.run_eval retrieval --embedder local   # free stand-in model, runs in CI
+python -m eval.run_eval retrieval --embedder jina    # the deployed model; needs JINA_API_KEY
+python -m eval.run_eval answers --api-url <stack>/chat --id-token <Cognito ID token>
+```
+
+The retrieval run chunks the handbook with the production chunker and reports Recall@1/3/5 and MRR. The answers run calls a deployed stack and reports correct answers, citations that support them, answers given to uncovered questions, and latency. Only the local-model retrieval run has results so far, in the CI log; it measures the chunking and the question set, not the deployed Jina model. The answers run has not been executed.
+
 ## Limitations
 
 - Answer quality and retrieval accuracy have not been measured against a labelled question set.
