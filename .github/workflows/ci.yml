@@ -25,6 +25,22 @@ jobs:
       - name: Unit tests
         run: pytest -q
 
+  retrieval-eval:
+    name: Retrieval evaluation (local model)
+    runs-on: ubuntu-latest
+    env:
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements-dev.txt "sentence-transformers==3.3.1" --extra-index-url https://download.pytorch.org/whl/cpu
+      # A free stand-in for the deployed Jina model; results are printed in this log.
+      - name: Run
+        run: python -m eval.run_eval retrieval --embedder local
+
   terraform:
     name: Validate (Terraform)
     runs-on: ubuntu-latest

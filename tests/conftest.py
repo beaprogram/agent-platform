@@ -1,6 +1,7 @@
 import importlib.util
 import os
 import pathlib
+import sys
 
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
 os.environ.setdefault("SESSIONS_TABLE", "sessions")
@@ -11,6 +12,8 @@ os.environ.setdefault("EMBEDDINGS_SECRET_ARN", "emb")
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# Plain `pytest` (as CI runs it) does not put the repository root on the path; the eval package lives there.
+sys.path.insert(0, str(ROOT))
 
 
 def _load(rel, name):

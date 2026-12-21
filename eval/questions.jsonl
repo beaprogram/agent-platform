@@ -1,0 +1,35 @@
+{"id": "q01", "question": "How many vacation days do full-time staff get?", "answer_facts": ["18"], "section": "3. Vacation"}
+{"id": "q02", "question": "How many vacation days after five years?", "answer_facts": ["23"], "section": "3. Vacation"}
+{"id": "q03", "question": "Until when can carried-over vacation days be used?", "answer_facts": ["31 March"], "section": "3. Vacation"}
+{"id": "q04", "question": "How much notice do I need for a two-week vacation?", "answer_facts": ["two weeks"], "section": "3. Vacation"}
+{"id": "q05", "question": "What are the core hours?", "answer_facts": ["10:00", "15:00"], "section": "1. Working hours"}
+{"id": "q06", "question": "How many hours a week is full time?", "answer_facts": ["37.5"], "section": "1. Working hours"}
+{"id": "q07", "question": "How many days a week can I work from home?", "answer_facts": ["three"], "section": "2. Remote work"}
+{"id": "q08", "question": "Can I work from Portugal for three weeks?", "answer_facts": ["10 working days", "approval"], "section": "2. Remote work"}
+{"id": "q09", "question": "Is there a home office allowance?", "answer_facts": ["$500"], "section": "2. Remote work"}
+{"id": "q10", "question": "When do I need a doctor's note for sick leave?", "answer_facts": ["four"], "section": "4. Sick leave"}
+{"id": "q11", "question": "How many paid sick days do we have?", "answer_facts": ["10"], "section": "4. Sick leave"}
+{"id": "q12", "question": "Are unused sick days paid out when I leave?", "answer_facts": ["not"], "section": "4. Sick leave"}
+{"id": "q13", "question": "What does the company pay during parental leave?", "answer_facts": ["85%"], "section": "5. Parental leave"}
+{"id": "q14", "question": "When am I eligible for the parental leave top-up?", "answer_facts": ["six months"], "section": "5. Parental leave"}
+{"id": "q15", "question": "What is the deadline to submit an expense claim?", "answer_facts": ["60 days"], "section": "6. Expenses"}
+{"id": "q16", "question": "Do I need a receipt for a $20 taxi?", "answer_facts": ["$25"], "section": "6. Expenses"}
+{"id": "q17", "question": "What is the daily meal limit when travelling?", "answer_facts": ["$75"], "section": "6. Expenses"}
+{"id": "q18", "question": "Can I fly premium economy to Vancouver from Halifax, a five hour flight?", "answer_facts": ["six hours"], "section": "6. Expenses"}
+{"id": "q19", "question": "Will the company reimburse wine with a client dinner?", "answer_facts": ["Alcohol is never reimbursed"], "section": "6. Expenses"}
+{"id": "q20", "question": "How often are laptops replaced?", "answer_facts": ["three years"], "section": "7. Equipment"}
+{"id": "q21", "question": "My laptop was stolen. What do I do?", "answer_facts": ["24 hours"], "section": "7. Equipment"}
+{"id": "q22", "question": "What is the minimum password length?", "answer_facts": ["14"], "section": "8. Information security"}
+{"id": "q23", "question": "Can I give my password to IT so they can fix my account?", "answer_facts": ["never shared"], "section": "8. Information security"}
+{"id": "q24", "question": "Can I keep a copy of customer data on my personal laptop?", "answer_facts": ["never"], "section": "8. Information security"}
+{"id": "q25", "question": "I think my machine has malware. Should I clean it up myself?", "answer_facts": ["disconnect"], "section": "9. Security incidents"}
+{"id": "q26", "question": "Who do I email about a security incident, and how fast?", "answer_facts": ["security@northbridge.example", "one hour"], "section": "9. Security incidents"}
+{"id": "q27", "question": "How big is the learning budget?", "answer_facts": ["$1,200"], "section": "10. Learning budget"}
+{"id": "q28", "question": "Does a certification my job requires come out of my learning budget?", "answer_facts": ["paid separately"], "section": "10. Learning budget"}
+{"id": "q29", "question": "When are performance reviews?", "answer_facts": ["May", "November"], "section": "11. Performance reviews"}
+{"id": "q30", "question": "What is the IT help desk phone extension?", "answer_facts": ["4357"], "section": "12. Contacts"}
+{"id": "u01", "question": "What is the dental coverage limit?", "answer_facts": [], "section": null}
+{"id": "u02", "question": "How many bereavement days do we get?", "answer_facts": [], "section": null}
+{"id": "u03", "question": "What is the company's stock option vesting schedule?", "answer_facts": [], "section": null}
+{"id": "u04", "question": "Is there a gym membership subsidy?", "answer_facts": [], "section": null}
+{"id": "u05", "question": "Who is the CEO of Northbridge?", "answer_facts": [], "section": null}
