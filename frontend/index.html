@@ -267,6 +267,7 @@
       const data = await res.json();
       const ms = Math.round(performance.now() - t0);
       typing.remove();
+      if (res.status === 404) sessionId = null; // the session is gone: the next message starts a new one
       if (data.session_id) sessionId = data.session_id;
       if (data.reply) addMessage("bot", data.reply, data.tool_calls, data.citations, { ms });
       else addMessage("bot", "Error: " + (data.error || JSON.stringify(data)), null, null, { ms });
