@@ -139,7 +139,7 @@ ruff check .
 AWS_DEFAULT_REGION=us-east-1 pytest -q
 ```
 
-42 unit tests run with no AWS or network calls: DynamoDB and the model are replaced by in-memory fakes. They cover session ownership, input limits, calculator limits, tool failures, cosine similarity and the chunker. CI runs them with Ruff and `terraform validate` on every push. Retrieval quality and the real model are not tested automatically.
+48 unit tests run with no AWS or network calls: DynamoDB and the model are replaced by in-memory fakes. They cover session ownership, input limits, calculator limits, tool failures, cosine similarity and the chunker. CI runs them with Ruff and `terraform validate` on every push. Retrieval quality and the real model are not tested automatically.
 
 Deployment runs only when started by hand, because lab credentials are short-lived and the lab does not allow the IAM setup that GitHub OIDC needs.
 
@@ -165,7 +165,7 @@ python -m eval.run_eval retrieval --embedder jina    # the deployed model; needs
 python -m eval.run_eval answers --api-url <stack>/chat --id-token <Cognito ID token>
 ```
 
-The retrieval run chunks the handbook with the production chunker and reports Recall@1/3/5 and MRR. The answers run calls a deployed stack and reports correct answers, citations that support them, answers given to uncovered questions, and latency. Only the local-model retrieval run has results so far, in the CI log; it measures the chunking and the question set, not the deployed Jina model. The answers run has not been executed.
+The retrieval run chunks the handbook with the production chunker and reports Recall@1/3/5 and MRR. The answers run calls a deployed stack and reports correct answers, citations that support them, answers given to uncovered questions, and latency. Only the local-model retrieval run has results so far: over 37 chunks and 30 questions, Recall@1 0.83, Recall@3 0.97 and MRR 0.91 (CI, 21 December 2026). The one question missing from the top three was about working abroad for three weeks, whose answer sits in a chunk about remote-work days. This measures the chunking and the question set with a stand-in model, not the deployed Jina model, and the handbook was written alongside the questions, so expect lower numbers on real documents. The answers run has not been executed.
 
 ## Limitations
 
