@@ -169,7 +169,7 @@ The retrieval run chunks the handbook with the production chunker and reports Re
 
 ## Limitations
 
-- Answer quality and retrieval accuracy have not been measured against a labelled question set.
+- Retrieval has been measured only with the local stand-in model. The deployed embedding model and the quality of generated answers have not been measured.
 - The number of retrieved passages is fixed at three, with no minimum similarity score.
 - Terraform state is local. A shared project would use a remote backend with locking.
 - All Lambdas share the lab's role, so permissions are broader than least privilege.
